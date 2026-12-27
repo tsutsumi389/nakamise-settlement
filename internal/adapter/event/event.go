@@ -42,11 +42,13 @@ func Subscribe(s *event.Subscriber, store *postgres.Store) {
 		return sqlcgen.New(tx).CancelSellerOrder(ctx, sqlcgen.CancelSellerOrderParams{ID: e.GetSellerOrderId(), ShopID: m.ShopID})
 	})
 	event.On(s, func(ctx context.Context, tx pgx.Tx, m event.Meta, e *orderv1.ReturnCompleted) error {
-		if e.GetRefundYen() == 0 { // 返品を受け入れなかった
+		// モールが負担したクーポンとポイントの分も、店舗の売上から引く。
+		amount := e.GetRefundYen() + e.GetPoints() + e.GetMallDiscountYen()
+		if amount == 0 { // 返品を受け入れなかった
 			return nil
 		}
 		return sqlcgen.New(tx).AddRefund(ctx, sqlcgen.AddRefundParams{
-			ReturnID: e.GetReturnId(), ShopID: m.ShopID, SellerOrderID: e.GetSellerOrderId(), AmountYen: e.GetRefundYen(), OccurredAt: m.OccurredAt,
+			ReturnID: e.GetReturnId(), ShopID: m.ShopID, SellerOrderID: e.GetSellerOrderId(), AmountYen: amount, OccurredAt: m.OccurredAt,
 		})
 	})
 	event.On(s, func(ctx context.Context, tx pgx.Tx, m event.Meta, e *paymentv1.PayoutSucceeded) error {

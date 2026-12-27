@@ -248,7 +248,7 @@ func TestEventsOutOfOrder(t *testing.T) {
 		return &orderv1.OrderConfirmed{OrderNumber: "N", SellerOrders: []*orderv1.SellerOrder{{Id: id, ShopId: "a", TotalYen: yen}}}
 	}
 	sold, canceled := newID(), newID()
-	e.publish("a", at, &orderv1.ReturnCompleted{ReturnId: newID(), SellerOrderId: sold, RefundYen: 300})
+	e.publish("a", at, &orderv1.ReturnCompleted{ReturnId: newID(), SellerOrderId: sold, RefundYen: 150, Points: 100, MallDiscountYen: 50})
 	e.deliver(sold, at)
 	e.publish("a", at, &orderv1.SellerOrderCanceled{SellerOrderId: canceled})
 	e.settle()
