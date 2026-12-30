@@ -35,7 +35,7 @@ make generate  # db/ を変えたあと
 ## 決まり
 
 - テーブルへの問い合わせは、必ず `shop_id` で絞ります。
-- 店舗のデータを扱う操作は、最初に `authn.RequireShop` を呼びます。
+- 店舗のデータを扱う操作は、最初に `authn.RequireShopOrStaff` を呼びます。運営では、役割 `accountant` か `admin` だけが見られます。
 - 店舗の銀行口座は持ちません。
 - 他のサービスのDBは読みません。APIかイベントを使います。
 - `db/migrations` の適用済みのファイルは変えず、新しい番号で足します。

@@ -321,6 +321,15 @@ func TestAccess(t *testing.T) {
 	wantCode(t, "他の店舗の残高", err, connect.CodePermissionDenied)
 	_, err = e.shop.ListSettlements(ctx, connect.NewRequest(&settlementv1.ListSettlementsRequest{}))
 	wantCode(t, "店舗がすべての締めを見る", err, connect.CodePermissionDenied)
+	// 店舗の売上と手数料は、お金を扱わない運営にも、他のサービスにも見せない。
+	for name, c := range map[string]settlementv1connect.SettlementServiceClient{"役割のない運営": support, "他のサービス": e.as(authn.Principal{Subject: "search", Kind: authn.KindService})} {
+		_, err = c.ListSettlements(ctx, connect.NewRequest(&settlementv1.ListSettlementsRequest{}))
+		wantCode(t, name+"の一覧", err, connect.CodePermissionDenied)
+		_, err = c.GetSettlement(ctx, connect.NewRequest(&settlementv1.GetSettlementRequest{ShopId: "a", SettlementId: id}))
+		wantCode(t, name+"の明細", err, connect.CodePermissionDenied)
+		_, err = c.GetBalance(ctx, connect.NewRequest(&settlementv1.GetBalanceRequest{ShopId: "a"}))
+		wantCode(t, name+"の残高", err, connect.CodePermissionDenied)
+	}
 	for name, c := range map[string]settlementv1connect.SettlementServiceClient{"店舗": e.shop, "役割のない運営": support} {
 		_, err = c.CloseSettlements(ctx, connect.NewRequest(&settlementv1.CloseSettlementsRequest{}))
 		wantCode(t, name+"の締め", err, connect.CodePermissionDenied)
@@ -333,7 +342,7 @@ func TestAccess(t *testing.T) {
 	var got []string
 	token := ""
 	for {
-		r, err := support.ListSettlements(ctx, connect.NewRequest(&settlementv1.ListSettlementsRequest{Status: closed, PageSize: 2, PageToken: token}))
+		r, err := e.staff.ListSettlements(ctx, connect.NewRequest(&settlementv1.ListSettlementsRequest{Status: closed, PageSize: 2, PageToken: token}))
 		if err != nil {
 			t.Fatal(err)
 		}

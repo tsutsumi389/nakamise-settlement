@@ -9,14 +9,14 @@ import (
 	"github.com/tsutsumi389/nakamise-settlement/internal/domain"
 )
 
-// Read は、店舗と運営スタッフに締めと残高を見せる。
+// Read は、店舗と、お金を扱う運営スタッフに、締めと残高を見せる。
 type Read struct {
 	Store        Store
 	ReturnWindow time.Duration
 }
 
 func (u Read) Balance(ctx context.Context, shopID string) (domain.Balance, error) {
-	if err := authn.RequireShop(ctx, shopID); err != nil {
+	if err := authn.RequireShopOrStaff(ctx, shopID, roleAccountant, roleAdmin); err != nil {
 		return domain.Balance{}, err
 	}
 	now := time.Now()
@@ -32,7 +32,7 @@ func (u Read) Balance(ctx context.Context, shopID string) (domain.Balance, error
 }
 
 func (u Read) Get(ctx context.Context, shopID, id string) (*domain.Settlement, error) {
-	if err := authn.RequireShop(ctx, shopID); err != nil {
+	if err := authn.RequireShopOrStaff(ctx, shopID, roleAccountant, roleAdmin); err != nil {
 		return nil, err
 	}
 	return u.Store.GetSettlement(ctx, shopID, id)
@@ -40,9 +40,9 @@ func (u Read) Get(ctx context.Context, shopID, id string) (*domain.Settlement, e
 
 // List は、店舗が空ならすべての店舗の締めを返す。空にできるのは運営スタッフだけ。
 func (u Read) List(ctx context.Context, f Filter) ([]*domain.Settlement, error) {
-	err := authn.RequireShop(ctx, f.ShopID)
+	err := authn.RequireShopOrStaff(ctx, f.ShopID, roleAccountant, roleAdmin)
 	if f.ShopID == "" {
-		err = authn.RequireKind(ctx, authn.KindStaff)
+		err = authn.RequireStaffRole(ctx, roleAccountant, roleAdmin)
 	}
 	if err != nil {
 		return nil, err
